@@ -1,0 +1,20 @@
+{
+  "name": "practica-seguridad-snyk",
+  "version": "1.0.0",
+  "description": "Proyecto de práctica para el análisis automatizado de vulnerabilidades con Snyk y GitHub Actions.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test tests/app.test.js"
+  },
+  "keywords": [
+    "snyk",
+    "security",
+    "github-actions",
+    "express"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

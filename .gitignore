@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+snyk.sarif
+snyk.json
+.DS_Store
+Thumbs.db

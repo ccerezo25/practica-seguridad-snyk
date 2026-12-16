@@ -1,0 +1,67 @@
+name: Snyk Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  snyk-security:
+    name: Análisis de seguridad con Snyk
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependencias y ejecutar tests
+        run: |
+          npm ci
+          npm test
+
+      # 1. Escaneo de dependencias Open Source (SCA) mediante command: test
+      - name: Snyk Open Source Test
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          command: test
+          args: --severity-threshold=high --sarif-file-output=snyk.sarif
+
+      # Subir reporte SARIF a la pestaña Security de GitHub (si se generó)
+      - name: Subir informe SARIF a GitHub Code Scanning
+        if: always() && hashFiles('snyk.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: snyk.sarif
+
+      # 2. Análisis estático de código fuente (SAST) mediante command: code test
+      - name: Snyk Code Test (SAST)
+        continue-on-error: true
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          command: code test
+
+      # 3. Monitorización continua en snyk.io mediante command: monitor (solo en main)
+      - name: Snyk Monitor
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          command: monitor
